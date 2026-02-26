@@ -1,0 +1,840 @@
+<!-- 
+  PNDEVS - Professional Developers Team Website
+  Structure: Single file containing all logic, styles, and pages.
+  Note: In a real production environment, these would be separate files.
+  To use: Save this as index.html and open in a browser.
+-->
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PNDEVS | Elite Development Team</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Inter:wght@300;400;600&display=swap"
+        rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Rajdhani', 'sans-serif'],
+                    },
+                    colors: {
+                        tactical: {
+                            900: '#050b14', // Deepest black-blue
+                            800: '#0a192f', // Navy
+                            700: '#112240',
+                            600: '#233554',
+                            accent: '#64ffda', // Neon Cyan
+                            danger: '#ff2a2a',
+                        }
+                    },
+                    backgroundImage: {
+                        'grid-pattern': "linear-gradient(to right, #1f2937 1px, transparent 1px), linear-gradient(to bottom, #1f2937 1px, transparent 1px)",
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #050b14;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #233554;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64ffda;
+        }
+
+        /* Animations */
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        }
+
+        .fade-in-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .glass-panel {
+            background: rgba(17, 34, 64, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(100, 255, 218, 0.1);
+        }
+
+        .nav-link {
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 0;
+            background-color: #64ffda;
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            width: 100%;
+        }
+
+        /* Modal Animation */
+        .modal {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            transform: scale(0.9);
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        /* Loader for form */
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid #64ffda;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Custom Cursor (Optional) */
+        body {
+            cursor: default;
+        }
+
+        a,
+        button {
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-tactical-900 text-slate-300 font-sans antialiased overflow-x-hidden selection:bg-tactical-accent selection:text-tactical-900">
+
+    <!-- Background Grid Overlay -->
+    <div class="fixed inset-0 z-0 opacity-10 pointer-events-none"
+        style="background-size: 40px 40px; background-image: linear-gradient(to right, #1f2937 1px, transparent 1px), linear-gradient(to bottom, #1f2937 1px, transparent 1px);">
+    </div>
+
+    <!-- Dynamic Navbar Injection Point -->
+    <div id="navbar-container"></div>
+
+    <!-- Main Content Area -->
+    <main id="app" class="relative z-10 pt-20">
+        <!-- Content injected via JS Router -->
+    </main>
+
+    <!-- Dynamic Footer Injection Point -->
+    <div id="footer-container"></div>
+
+    <!-- Service Modal Container -->
+    <div id="modal-overlay"
+        class="modal fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+            class="modal-content glass-panel w-full max-w-2xl rounded-lg shadow-2xl shadow-tactical-accent/20 relative overflow-hidden">
+            <button onclick="closeModal()"
+                class="absolute top-4 right-4 text-slate-400 hover:text-tactical-accent transition-colors">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            <div id="modal-body" class="p-8">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- DATA & CONFIG ---
+        const servicesData = [
+            {
+                id: 'web-dev',
+                title: 'Web Development',
+                icon: 'fa-code',
+                desc: 'High-performance, scalable web applications built with modern frameworks.',
+                details: 'We specialize in React, Vue, and Angular ecosystems. Our web solutions are optimized for speed, SEO, and security. From enterprise dashboards to marketing sites, we deliver pixel-perfect code.',
+                features: ['Responsive Design', 'PWA Capabilities', 'API Integration', 'Performance Optimization']
+            },
+            {
+                id: 'mobile-dev',
+                title: 'Mobile App Development',
+                icon: 'fa-mobile-screen',
+                desc: 'Native and cross-platform mobile solutions for iOS and Android.',
+                details: 'Using Flutter, React Native, or Swift/Kotlin, we build apps that users love. We handle the full lifecycle from prototyping to App Store deployment.',
+                features: ['iOS & Android', 'UI/UX Prototyping', 'Offline Mode', 'Push Notifications']
+            },
+            {
+                id: 'ui-ux',
+                title: 'UI/UX Design',
+                icon: 'fa-pen-nib',
+                desc: 'User-centric design that combines aesthetics with functionality.',
+                details: 'Our design process is rooted in psychology and data. We create wireframes, high-fidelity mockups, and interactive prototypes to ensure the final product is intuitive.',
+                features: ['User Research', 'Wireframing', 'Prototyping', 'Design Systems']
+            },
+            {
+                id: 'backend',
+                title: 'Backend Systems',
+                icon: 'fa-server',
+                desc: 'Robust server-side architecture and database management.',
+                details: 'We engineer microservices and monolithic architectures using Node.js, Python, Go, and Java. Our focus is on scalability and data integrity.',
+                features: ['Microservices', 'Database Design', 'REST/GraphQL APIs', 'Cloud Scaling']
+            },
+            {
+                id: 'security',
+                title: 'Cybersecurity Solutions',
+                icon: 'fa-shield-halved',
+                desc: 'Protecting your digital assets with advanced security protocols.',
+                details: 'Security is not an afterthought. We conduct penetration testing, vulnerability assessments, and implement DevSecOps practices.',
+                features: ['Penetration Testing', 'Compliance (GDPR/HIPAA)', 'Encryption', 'Security Audits']
+            },
+            {
+                id: 'cloud',
+                title: 'Cloud Infrastructure',
+                icon: 'fa-cloud',
+                desc: 'Seamless migration, management, and optimization on AWS, Azure, GCP.',
+                details: 'We help businesses leverage the cloud for cost-efficiency and agility. Services include CI/CD pipeline setup, containerization (Docker/K8s), and serverless architecture.',
+                features: ['AWS/Azure/GCP', 'DevOps', 'CI/CD Pipelines', 'Disaster Recovery']
+            }
+        ];
+
+        const teamData = [
+            { name: 'Alex Chen', role: 'Lead Architect', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop', bio: '10+ years building scalable systems for Fortune 500 companies.' },
+            { name: 'Sarah Jenkins', role: 'Cybersecurity Lead', img: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop', bio: 'Ethical hacker turned security architect. Protecting data is her passion.' },
+            { name: 'Marcus Thorne', role: 'Frontend Specialist', img: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop', bio: 'Pixel perfectionist. Expert in React, WebGL, and interactive animations.' },
+            { name: 'Elena Rodriguez', role: 'DevOps Engineer', img: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&h=400&fit=crop', bio: 'Automation wizard. Keeps our deployment pipelines running smoother than silk.' },
+        ];
+
+        // --- COMPONENTS ---
+
+        const Navbar = () => `
+            <nav class="fixed w-full z-40 top-0 transition-all duration-300" id="navbar">
+                <div class="glass-panel border-b border-white/5">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="flex items-center justify-between h-20">
+                            <!-- Logo -->
+                            <div class="flex-shrink-0 cursor-pointer" onclick="router.navigate('home')">
+                                <span class="font-display text-2xl font-bold text-white tracking-wider">
+                                    PN<span class="text-tactical-accent">DEVS</span>
+                                </span>
+                            </div>
+                            
+                            <!-- Desktop Menu -->
+                            <div class="hidden md:block">
+                                <div class="ml-10 flex items-baseline space-x-8">
+                                    ${['home', 'about', 'services', 'team', 'contact'].map(page => `
+                                        <button onclick="router.navigate('${page}')" 
+                                                class="nav-link px-3 py-2 text-sm font-medium uppercase tracking-widest transition-colors ${router.currentPage === page ? 'text-tactical-accent active' : 'text-slate-300 hover:text-white'}">
+                                            ${page}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Mobile menu button -->
+                            <div class="md:hidden">
+                                <button onclick="toggleMobileMenu()" class="text-slate-300 hover:text-white p-2">
+                                    <i class="fas fa-bars text-xl"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Mobile Menu Panel -->
+                <div id="mobile-menu" class="hidden md:hidden glass-panel border-b border-white/10">
+                    <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                        ${['home', 'about', 'services', 'team', 'contact'].map(page => `
+                            <button onclick="router.navigate('${page}'); toggleMobileMenu()" 
+                                    class="block w-full text-left px-3 py-4 text-base font-medium uppercase tracking-widest ${router.currentPage === page ? 'text-tactical-accent' : 'text-slate-300'}">
+                                ${page}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            </nav>
+        `;
+
+        const Footer = () => `
+            <footer class="bg-tactical-900 border-t border-white/10 pt-16 pb-8 relative z-10">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+                        <div class="col-span-1 md:col-span-2">
+                            <span class="font-display text-2xl font-bold text-white tracking-wider">
+                                PN<span class="text-tactical-accent">DEVS</span>
+                            </span>
+                            <p class="mt-4 text-slate-400 max-w-sm">
+                                Elite tactical development team delivering high-performance digital solutions with military-grade precision.
+                            </p>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-display font-semibold mb-4 uppercase tracking-wider">Quick Links</h3>
+                            <ul class="space-y-2">
+                                ${['Home', 'About', 'Services', 'Team', 'Contact'].map(link => `
+                                    <li><button onclick="router.navigate('${link.toLowerCase()}')" class="text-slate-400 hover:text-tactical-accent transition-colors">${link}</button></li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-display font-semibold mb-4 uppercase tracking-wider">Connect</h3>
+                            <div class="flex space-x-4">
+                                <a href="#" class="w-10 h-10 rounded-full bg-tactical-800 flex items-center justify-center text-slate-400 hover:bg-tactical-accent hover:text-tactical-900 transition-all">
+                                    <i class="fab fa-github"></i>
+                                </a>
+                                <a href="#" class="w-10 h-10 rounded-full bg-tactical-800 flex items-center justify-center text-slate-400 hover:bg-tactical-accent hover:text-tactical-900 transition-all">
+                                    <i class="fab fa-linkedin-in"></i>
+                                </a>
+                                <a href="#" class="w-10 h-10 rounded-full bg-tactical-800 flex items-center justify-center text-slate-400 hover:bg-tactical-accent hover:text-tactical-900 transition-all">
+                                    <i class="fab fa-twitter"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="border-t border-white/5 pt-8 text-center text-slate-500 text-sm">
+                        <p>&copy; 2023 PNDEVS. All rights reserved. Classified Level 1.</p>
+                    </div>
+                </div>
+            </footer>
+        `;
+
+        // --- PAGES ---
+
+        const Pages = {
+            home: () => `
+                <!-- Hero Section -->
+                <section class="relative min-h-screen flex items-center justify-center overflow-hidden">
+                    <div class="absolute inset-0 z-0">
+                        <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1920&q=80" alt="Cyber Background" class="w-full h-full object-cover opacity-40">
+                        <div class="absolute inset-0 bg-gradient-to-b from-tactical-900/80 via-tactical-900/90 to-tactical-900"></div>
+                    </div>
+                    
+                    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                        <div class="inline-block mb-4 px-4 py-1 rounded-full border border-tactical-accent/30 bg-tactical-accent/10 text-tactical-accent text-sm font-mono tracking-widest uppercase fade-in-up">
+                            System Status: Online
+                        </div>
+                        <h1 class="font-display text-5xl md:text-7xl font-bold text-white mb-6 tracking-tight fade-in-up" style="animation-delay: 0.1s">
+                            PNDEVS <span class="text-transparent bg-clip-text bg-gradient-to-r from-tactical-accent to-blue-500">Elite Team</span>
+                        </h1>
+                        <p class="text-xl md:text-2xl text-slate-400 max-w-3xl mx-auto mb-10 font-light fade-in-up" style="animation-delay: 0.2s">
+                            Deploying tactical digital solutions with precision engineering and cyber-intelligence aesthetics.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center fade-in-up" style="animation-delay: 0.3s">
+                            <button onclick="router.navigate('services')" class="px-8 py-4 bg-tactical-accent text-tactical-900 font-bold rounded hover:bg-white transition-all transform hover:scale-105 shadow-[0_0_20px_rgba(100,255,218,0.3)]">
+                                View Services
+                            </button>
+                            <button onclick="router.navigate('contact')" class="px-8 py-4 border border-slate-500 text-white font-semibold rounded hover:border-tactical-accent hover:text-tactical-accent transition-all">
+                                Contact Us
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce text-slate-500">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </section>
+
+                <!-- Stats Section -->
+                <section class="py-20 bg-tactical-800/50 border-y border-white/5">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                            <div class="p-6 fade-in-up">
+                                <div class="text-4xl font-display font-bold text-tactical-accent mb-2 counter" data-target="150">0</div>
+                                <div class="text-slate-400 uppercase tracking-wider text-sm">Projects Completed</div>
+                            </div>
+                            <div class="p-6 fade-in-up" style="animation-delay: 0.1s">
+                                <div class="text-4xl font-display font-bold text-tactical-accent mb-2 counter" data-target="12">0</div>
+                                <div class="text-slate-400 uppercase tracking-wider text-sm">Years Experience</div>
+                            </div>
+                            <div class="p-6 fade-in-up" style="animation-delay: 0.2s">
+                                <div class="text-4xl font-display font-bold text-tactical-accent mb-2 counter" data-target="45">0</div>
+                                <div class="text-slate-400 uppercase tracking-wider text-sm">Global Clients</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Services Preview -->
+                <section class="py-24 relative">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="text-center mb-16 fade-in-up">
+                            <h2 class="font-display text-3xl md:text-4xl font-bold text-white mb-4">Operational Capabilities</h2>
+                            <div class="h-1 w-20 bg-tactical-accent mx-auto"></div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            ${servicesData.slice(0, 3).map((service, index) => `
+                                <div class="glass-panel p-8 rounded-lg hover:bg-tactical-700/50 transition-all duration-300 group fade-in-up" style="animation-delay: ${index * 0.1}s">
+                                    <div class="w-14 h-14 rounded bg-tactical-900 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform border border-tactical-accent/20 group-hover:border-tactical-accent/50">
+                                        <i class="fas ${service.icon} text-2xl text-tactical-accent"></i>
+                                    </div>
+                                    <h3 class="text-xl font-bold text-white mb-3 font-display">${service.title}</h3>
+                                    <p class="text-slate-400 mb-4">${service.desc}</p>
+                                    <button onclick="openModal('${service.id}')" class="text-tactical-accent text-sm font-semibold hover:text-white transition-colors flex items-center gap-2">
+                                        Read Intel <i class="fas fa-arrow-right"></i>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="text-center mt-12 fade-in-up">
+                            <button onclick="router.navigate('services')" class="px-6 py-3 border border-tactical-accent/50 text-tactical-accent rounded hover:bg-tactical-accent/10 transition-all">
+                                View All Capabilities
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CTA Section -->
+                <section class="py-24 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-tactical-accent/5"></div>
+                    <div class="max-w-4xl mx-auto px-4 text-center relative z-10 fade-in-up">
+                        <h2 class="font-display text-4xl font-bold text-white mb-6">Ready to Deploy?</h2>
+                        <p class="text-xl text-slate-400 mb-8">Join the ranks of elite companies that trust PNDEVS for their mission-critical operations.</p>
+                        <button onclick="router.navigate('contact')" class="px-10 py-4 bg-white text-tactical-900 font-bold rounded hover:bg-tactical-accent transition-all shadow-lg">
+                            Initiate Contact
+                        </button>
+                    </div>
+                </section>
+            `,
+
+            about: () => `
+                <section class="pt-32 pb-20 min-h-screen">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <!-- Header -->
+                        <div class="mb-16 fade-in-up">
+                            <div class="flex items-center gap-4 mb-4">
+                                <div class="h-px w-12 bg-tactical-accent"></div>
+                                <span class="text-tactical-accent uppercase tracking-widest font-mono text-sm">Classified File // 001</span>
+                            </div>
+                            <h1 class="font-display text-4xl md:text-5xl font-bold text-white">About The Unit</h1>
+                        </div>
+
+                        <!-- Mission -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-16 items-center mb-24">
+                            <div class="fade-in-up">
+                                <h2 class="text-2xl font-bold text-white mb-6 font-display">Mission & Vision</h2>
+                                <p class="text-slate-400 mb-6 leading-relaxed">
+                                    PNDEVS operates as a tactical digital unit, specializing in high-stakes development environments. We don't just write code; we engineer solutions that withstand the test of cyber warfare and market volatility.
+                                </p>
+                                <p class="text-slate-400 leading-relaxed">
+                                    Our vision is to establish a new standard in software development—one where security, speed, and design converge to create unstoppable digital assets.
+                                </p>
+                            </div>
+                            <div class="relative fade-in-up">
+                                <div class="absolute -inset-4 bg-tactical-accent/20 rounded-lg blur-lg"></div>
+                                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&q=80" alt="Team Working" class="relative rounded-lg border border-white/10 shadow-2xl grayscale hover:grayscale-0 transition-all duration-500">
+                            </div>
+                        </div>
+
+                        <!-- Timeline -->
+                        <div class="mb-24">
+                            <h2 class="text-2xl font-bold text-white mb-12 font-display text-center fade-in-up">Operational Timeline</h2>
+                            <div class="relative border-l-2 border-tactical-700 ml-4 md:ml-0 space-y-12">
+                                ${[
+                    { year: '2012', title: 'Unit Established', desc: 'PNDEVS founded with a focus on security-first architecture.' },
+                    { year: '2015', title: 'First Major Deployment', desc: 'Successfully launched core banking infrastructure for a Tier 1 client.' },
+                    { year: '2018', title: 'Global Expansion', desc: 'Operations expanded to 12 countries with remote tactical teams.' },
+                    { year: '2023', title: 'AI Integration', desc: 'Incorporated Machine Learning ops into standard deployment protocols.' }
+                ].map((item, index) => `
+                                    <div class="relative pl-8 md:pl-0 md:grid md:grid-cols-2 md:gap-12 items-center fade-in-up" style="animation-delay: ${index * 0.1}s">
+                                        <div class="md:text-right md:pr-12 relative">
+                                            <div class="absolute left-0 md:left-auto md:right-[-3.2rem] top-1.5 w-4 h-4 rounded-full bg-tactical-accent border-4 border-tactical-900 md:translate-x-1/2"></div>
+                                            <span class="text-tactical-accent font-mono font-bold text-xl">${item.year}</span>
+                                        </div>
+                                        <div class="glass-panel p-6 rounded-lg border-l-4 border-tactical-accent md:border-l-0 md:border-r-4">
+                                            <h3 class="text-white font-bold text-lg mb-2">${item.title}</h3>
+                                            <p class="text-slate-400 text-sm">${item.desc}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Core Values -->
+                        <div>
+                            <h2 class="text-2xl font-bold text-white mb-12 font-display text-center fade-in-up">Core Directives</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                ${[
+                    { icon: 'fa-user-shield', title: 'Integrity', desc: 'Uncompromising ethical standards in code and conduct.' },
+                    { icon: 'fa-bolt', title: 'Velocity', desc: 'Rapid deployment without sacrificing quality.' },
+                    { icon: 'fa-eye', title: 'Transparency', desc: 'Clear communication and open source philosophy.' },
+                    { icon: 'fa-lock', title: 'Security', desc: 'Security embedded in every line of code.' }
+                ].map((val, index) => `
+                                    <div class="glass-panel p-6 rounded text-center hover:-translate-y-2 transition-transform duration-300 fade-in-up" style="animation-delay: ${index * 0.1}s">
+                                        <i class="fas ${val.icon} text-3xl text-tactical-accent mb-4"></i>
+                                        <h3 class="text-white font-bold mb-2">${val.title}</h3>
+                                        <p class="text-slate-400 text-sm">${val.desc}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            `,
+
+            services: () => `
+                <section class="pt-32 pb-20 min-h-screen">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="text-center mb-16 fade-in-up">
+                            <span class="text-tactical-accent font-mono text-sm tracking-widest uppercase mb-2 block">Capabilities</span>
+                            <h1 class="font-display text-4xl md:text-5xl font-bold text-white">Service Arsenal</h1>
+                            <p class="mt-4 text-slate-400 max-w-2xl mx-auto">Advanced technical solutions designed for modern digital warfare.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            ${servicesData.map((service, index) => `
+                                <div class="glass-panel p-8 rounded-lg group hover:border-tactical-accent/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(100,255,218,0.1)] fade-in-up" style="animation-delay: ${index * 0.1}s">
+                                    <div class="flex justify-between items-start mb-6">
+                                        <div class="w-12 h-12 rounded bg-tactical-900 flex items-center justify-center border border-tactical-accent/30 text-tactical-accent group-hover:scale-110 transition-transform">
+                                            <i class="fas ${service.icon} text-xl"></i>
+                                        </div>
+                                        <span class="text-xs font-mono text-slate-500 border border-slate-700 px-2 py-1 rounded">0${index + 1}</span>
+                                    </div>
+                                    <h3 class="text-xl font-bold text-white mb-3 font-display group-hover:text-tactical-accent transition-colors">${service.title}</h3>
+                                    <p class="text-slate-400 mb-6 text-sm leading-relaxed">${service.desc}</p>
+                                    <button onclick="openModal('${service.id}')" class="w-full py-3 border border-slate-600 rounded text-sm font-semibold text-slate-300 hover:border-tactical-accent hover:text-tactical-accent hover:bg-tactical-accent/5 transition-all flex items-center justify-center gap-2">
+                                        <i class="fas fa-info-circle"></i> View Details
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </section>
+            `,
+
+            team: () => `
+                <section class="pt-32 pb-20 min-h-screen">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="text-center mb-16 fade-in-up">
+                            <h1 class="font-display text-4xl md:text-5xl font-bold text-white">The Operatives</h1>
+                            <p class="mt-4 text-slate-400">Meet the specialists behind the code.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                            ${teamData.map((member, index) => `
+                                <div class="group relative fade-in-up" style="animation-delay: ${index * 0.1}s">
+                                    <div class="glass-panel rounded-lg overflow-hidden border border-white/5 group-hover:border-tactical-accent/50 transition-all duration-300">
+                                        <div class="relative h-64 overflow-hidden">
+                                            <div class="absolute inset-0 bg-tactical-accent/20 opacity-0 group-hover:opacity-100 transition-opacity z-10 mix-blend-overlay"></div>
+                                            <img src="${member.img}" alt="${member.name}" class="w-full h-full object-cover object-top grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-110">
+                                        </div>
+                                        <div class="p-6 text-center relative">
+                                            <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 w-16 h-16 bg-tactical-800 rounded-full border-2 border-tactical-accent flex items-center justify-center z-20 shadow-lg">
+                                                <i class="fas fa-user text-tactical-accent"></i>
+                                            </div>
+                                            <h3 class="text-xl font-bold text-white mt-8 mb-1 font-display">${member.name}</h3>
+                                            <p class="text-tactical-accent text-sm font-mono mb-4 uppercase tracking-wider">${member.role}</p>
+                                            <p class="text-slate-400 text-sm mb-6">${member.bio}</p>
+                                            <div class="flex justify-center space-x-4">
+                                                <a href="#" class="text-slate-500 hover:text-tactical-accent transition-colors"><i class="fab fa-twitter"></i></a>
+                                                <a href="#" class="text-slate-500 hover:text-tactical-accent transition-colors"><i class="fab fa-linkedin"></i></a>
+                                                <a href="#" class="text-slate-500 hover:text-tactical-accent transition-colors"><i class="fab fa-github"></i></a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <!-- Join Team CTA -->
+                        <div class="mt-20 glass-panel rounded-lg p-8 md:p-12 flex flex-col md:flex-row items-center justify-between fade-in-up">
+                            <div class="mb-6 md:mb-0">
+                                <h3 class="text-2xl font-bold text-white font-display">Want to join the unit?</h3>
+                                <p class="text-slate-400 mt-2">We are always looking for elite talent.</p>
+                            </div>
+                            <button class="px-8 py-3 bg-tactical-accent text-tactical-900 font-bold rounded hover:bg-white transition-colors shadow-[0_0_15px_rgba(100,255,218,0.4)]">
+                                View Openings
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            `,
+
+            contact: () => `
+                <section class="pt-32 pb-20 min-h-screen relative">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-16">
+                            <!-- Contact Info -->
+                            <div class="fade-in-up">
+                                <span class="text-tactical-accent font-mono text-sm tracking-widest uppercase mb-2 block">Secure Channel</span>
+                                <h1 class="font-display text-4xl md:text-5xl font-bold text-white mb-6">Establish Contact</h1>
+                                <p class="text-slate-400 mb-12 text-lg">Use the secure form to transmit your inquiry directly to our operations center.</p>
+                                
+                                <div class="space-y-8">
+                                    <div class="flex items-start gap-4">
+                                        <div class="w-12 h-12 rounded bg-tactical-800 flex items-center justify-center text-tactical-accent shrink-0 border border-white/10">
+                                            <i class="fas fa-location-dot"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-white font-bold mb-1">Command Center</h4>
+                                            <p class="text-slate-400">101 Cyber Avenue, Tech District<br>Silicon Valley, CA 94025</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-4">
+                                        <div class="w-12 h-12 rounded bg-tactical-800 flex items-center justify-center text-tactical-accent shrink-0 border border-white/10">
+                                            <i class="fas fa-envelope"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-white font-bold mb-1">Secure Email</h4>
+                                            <p class="text-slate-400">ops@pndevs.secure</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-4">
+                                        <div class="w-12 h-12 rounded bg-tactical-800 flex items-center justify-center text-tactical-accent shrink-0 border border-white/10">
+                                            <i class="fas fa-clock"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-white font-bold mb-1">Operational Hours</h4>
+                                            <p class="text-slate-400">24/7 Global Coverage</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Form -->
+                            <div class="glass-panel p-8 rounded-lg border border-white/10 fade-in-up" style="animation-delay: 0.2s">
+                                <form id="contactForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-400 mb-2">Codename (Name)</label>
+                                            <input type="text" required class="w-full bg-tactical-900/50 border border-tactical-700 rounded p-3 text-white focus:border-tactical-accent focus:outline-none transition-colors" placeholder="John Doe">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-400 mb-2">Secure Channel (Email)</label>
+                                            <input type="email" required class="w-full bg-tactical-900/50 border border-tactical-700 rounded p-3 text-white focus:border-tactical-accent focus:outline-none transition-colors" placeholder="john@example.com">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-400 mb-2">Subject Line</label>
+                                        <input type="text" required class="w-full bg-tactical-900/50 border border-tactical-700 rounded p-3 text-white focus:border-tactical-accent focus:outline-none transition-colors" placeholder="Project Inquiry">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-400 mb-2">Transmission (Message)</label>
+                                        <textarea required rows="4" class="w-full bg-tactical-900/50 border border-tactical-700 rounded p-3 text-white focus:border-tactical-accent focus:outline-none transition-colors" placeholder="Describe your mission parameters..."></textarea>
+                                    </div>
+                                    <button type="submit" id="submitBtn" class="w-full bg-tactical-accent text-tactical-900 font-bold py-4 rounded hover:bg-white transition-all flex items-center justify-center gap-2 group">
+                                        <span>Transmit Message</span>
+                                        <i class="fas fa-paper-plane group-hover:translate-x-1 transition-transform"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Map -->
+                        <div class="mt-16 h-64 w-full rounded-lg overflow-hidden border border-white/10 grayscale hover:grayscale-0 transition-all duration-500 fade-in-up">
+                            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d101482.36416896857!2d-122.03734940425224!3d37.34929639777841!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x808fb7815c08c193%3A0x8b33a0d93a074e6!2sSilicon%20Valley%2C%20CA!5e0!3m2!1sen!2sus!4v1677621987654!5m2!1sen!2sus" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+                        </div>
+                    </div>
+                </section>
+            `
+        };
+
+        // --- LOGIC & ROUTER ---
+
+        const router = {
+            currentPage: 'home',
+
+            navigate(pageId) {
+                this.currentPage = pageId;
+                window.scrollTo(0, 0);
+                this.render();
+            },
+
+            render() {
+                // Update Navbar Active State
+                document.getElementById('navbar-container').innerHTML = Navbar();
+
+                // Render Page Content
+                const app = document.getElementById('app');
+                app.innerHTML = Pages[this.currentPage] ? Pages[this.currentPage]() : Pages['home']();
+
+                // Render Footer
+                document.getElementById('footer-container').innerHTML = Footer();
+
+                // Re-initialize animations
+                setTimeout(() => {
+                    initScrollAnimations();
+                    if (this.currentPage === 'home') initCounters();
+                }, 100);
+            }
+        };
+
+        // --- UTILITIES ---
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function openModal(serviceId) {
+            const service = servicesData.find(s => s.id === serviceId);
+            if (!service) return;
+
+            const modalBody = document.getElementById('modal-body');
+            modalBody.innerHTML = `
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="w-12 h-12 rounded bg-tactical-900 flex items-center justify-center border border-tactical-accent text-tactical-accent">
+                        <i class="fas ${service.icon} text-xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white font-display">${service.title}</h2>
+                </div>
+                <p class="text-slate-300 mb-6 leading-relaxed">${service.details}</p>
+                <div class="bg-tactical-900/50 p-4 rounded border border-white/5">
+                    <h4 class="text-tactical-accent font-bold mb-3 uppercase text-sm tracking-wider">Key Features</h4>
+                    <ul class="grid grid-cols-2 gap-2">
+                        ${service.features.map(f => `
+                            <li class="flex items-center gap-2 text-slate-400 text-sm">
+                                <i class="fas fa-check text-tactical-accent text-xs"></i> ${f}
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+                <div class="mt-8 flex justify-end">
+                    <button onclick="closeModal()" class="px-6 py-2 bg-tactical-700 text-white rounded hover:bg-tactical-600 transition-colors">Close Intel</button>
+                </div>
+            `;
+
+            document.getElementById('modal-overlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const originalContent = btn.innerHTML;
+
+            // Loading State
+            btn.disabled = true;
+            btn.innerHTML = `<div class="loader"></div> <span class="ml-2">Encrypting...</span>`;
+            btn.classList.add('opacity-75');
+
+            // Simulate API call
+            setTimeout(() => {
+                btn.innerHTML = `<i class="fas fa-check"></i> <span class="ml-2">Transmission Sent</span>`;
+                btn.classList.remove('bg-tactical-accent', 'text-tactical-900');
+                btn.classList.add('bg-green-500', 'text-white');
+
+                document.getElementById('contactForm').reset();
+
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalContent;
+                    btn.classList.remove('bg-green-500', 'text-white', 'opacity-75');
+                    btn.classList.add('bg-tactical-accent', 'text-tactical-900');
+                }, 3000);
+            }, 1500);
+        }
+
+        // --- ANIMATIONS ---
+
+        function initScrollAnimations() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
+        }
+
+        function initCounters() {
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach(counter => {
+                const target = +counter.getAttribute('data-target');
+                const duration = 2000; // ms
+                const increment = target / (duration / 16);
+
+                let current = 0;
+                const updateCounter = () => {
+                    current += increment;
+                    if (current < target) {
+                        counter.innerText = Math.ceil(current);
+                        requestAnimationFrame(updateCounter);
+                    } else {
+                        counter.innerText = target + "+";
+                    }
+                };
+
+                // Only start when visible
+                const observer = new IntersectionObserver((entries) => {
+                    if (entries[0].isIntersecting) {
+                        updateCounter();
+                        observer.disconnect();
+                    }
+                });
+                observer.observe(counter);
+            });
+        }
+
+        // --- INITIALIZATION ---
+
+        // Close modal on outside click
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-overlay') closeModal();
+        });
+
+        // Initial Render
+        document.addEventListener('DOMContentLoaded', () => {
+            router.render();
+        });
+
+    </script>
+</body>
+
+</html>
